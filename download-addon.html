@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#18251b">
+  <title>Download Power Bites for Minecraft</title>
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; min-height: 100vh; padding: 28px 18px; background: #18251b; color: #fff;
+      font: 17px/1.5 system-ui, sans-serif; display: grid; place-items: center }
+    main { width: min(100%, 520px); padding: 24px; border: 1px solid #718a72; border-radius: 16px;
+      background: #243629; box-shadow: 0 12px 40px #0006 }
+    h1 { margin-top: 0; font-size: 30px }
+    li { margin: 10px 0 }
+    button { width: 100%; padding: 15px; border: 0; border-radius: 10px; background: #78c850;
+      color: #10220d; font-size: 18px; font-weight: 800 }
+    #status { min-height: 1.5em; color: #d7edcf }
+    small { color: #c7d2c5 }
+    a { color: #b7ee9f }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>🐾 Power Bites</h1>
+    <p>A Bedrock add-on inspired by “eat mobs, gain their powers.” It gives temporary vanilla effects—no custom mob textures or copied video assets.</p>
+    <ol>
+      <li>Tap <b>Build and download add-on</b>.</li>
+      <li>Open the downloaded <code>PowerBites.mcaddon</code> from Files. If needed, use Share → Minecraft.</li>
+      <li>In Minecraft, create/edit a world and activate <b>Power Bites</b> under Behavior Packs.</li>
+      <li>In the world, crouch and tap/interact with a mob to eat it and gain its power for 30 seconds.</li>
+    </ol>
+    <button id="download">Build and download add-on</button>
+    <p id="status" role="status"></p>
+    <small>Requires Minecraft Bedrock 1.21.80 or later and an internet connection to build the download. The add-on itself runs locally in Minecraft.</small>
+    <p><a href="https://github.com/san8ufwehjiu/idk">View the source on GitHub</a></p>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script>
+    const status = document.querySelector('#status');
+    document.querySelector('#download').addEventListener('click', async () => {
+      const button = document.querySelector('#download');
+      button.disabled = true;
+      status.textContent = 'Building your add-on…';
+      try {
+        if (!window.JSZip) throw new Error('Could not load the ZIP builder. Check your internet connection and reload.');
+        const base = new URL('./PowerBites_BP/', location.href);
+        const [manifestResponse, scriptResponse] = await Promise.all([
+          fetch(new URL('manifest.json', base)),
+          fetch(new URL('scripts/main.js', base))
+        ]);
+        if (!manifestResponse.ok || !scriptResponse.ok) throw new Error('Could not load add-on files. Open this page from the repository’s GitHub Pages site.');
+        const zip = new JSZip();
+        const pack = zip.folder('PowerBites_BP');
+        pack.file('manifest.json', await manifestResponse.text());
+        pack.folder('scripts').file('main.js', await scriptResponse.text());
+        const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/zip', compression: 'DEFLATE' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'PowerBites.mcaddon';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+        status.textContent = 'Downloaded! Open PowerBites.mcaddon from Files to import it into Minecraft.';
+      } catch (error) {
+        status.textContent = error.message || 'Download failed. Please try again.';
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
